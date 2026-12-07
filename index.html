@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buscador de hospitales TAG</title>
+<meta name="description" content="Consulta los hospitales a los que tienes acceso según tu aseguradora y tu plan de gastos médicos.">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700&family=Zilla+Slab:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: profesional y cálido (TAG): claro, tranquilo, sin alarmar.
+   IDEA: la consulta que hace un asesor por teléfono: aseguradora → plan → tu red.
+   PICTURE: el buscador mismo, al frente, sobre la franja con el degradado de marca.
+   COLOUR and TYPE: azules TAG (primary 600–900), lienzo blanco; Archer→Zilla Slab en títulos, Avenir Next→Mulish en texto.
+   LAYOUT: franja de marca con selector; debajo, resumen del plan, filtros y hospitales agrupados por nivel. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1a2b);--subtle:light-dark(#f6f8fb,#0e2236);--surface:light-dark(#ffffff,#112a43);
+  --ink:light-dark(#333333,#e9eef5);--ink2:light-dark(#4f5b68,#b8c5d3);--ink3:light-dark(#697989,#93a4b8);
+  --line:light-dark(#dce3ec,#24425f);--line2:light-dark(#c2ccd8,#33557a);
+  --brand:light-dark(#0a5b94,#95d4e7);--brand-ink:light-dark(#0d4478,#c0e5f1);--wash:light-dark(#eaf6fb,#16324d);
+  --act:#0773af;--act-h:#0a5b94;--act-a:#08355f;
+  --ok:light-dark(#006b5a,#5fd6bf);--ok-bg:light-dark(#e5f6f2,#0f3a35);--warn:light-dark(#9a5a08,#f4b860);--warn-bg:light-dark(#fef4e6,#3a2a10);
+  --ring:0 0 0 3px rgba(4,138,203,.40);--sh-sm:0 1px 3px rgba(13,68,120,.08),0 1px 2px rgba(13,68,120,.06);--sh-md:0 4px 12px rgba(13,68,120,.10);--sh-lg:0 10px 24px rgba(13,68,120,.12);
+  --gradient:radial-gradient(120% 140% at 80% -20%,#048ACB 0%,#0D4478 45%,#08355F 100%);
+  --display:Archer,'Zilla Slab',Georgia,serif;--body:'Avenir Next','Mulish','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --ease:cubic-bezier(.2,0,0,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--brand)}
+:focus-visible{outline:none;box-shadow:var(--ring);border-radius:8px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--gradient);color:#fff;padding-bottom:clamp(24px,4vw,44px)}
+.bar{background:#fff;border-bottom:1px solid #dce3ec}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:10px}
+.brand{display:inline-flex;align-items:center;border-radius:8px}
+.brand img{display:block;height:80px;width:auto}
+.top small{font-size:14px;color:#4f5b68;text-align:right}
+.hero{padding-top:clamp(20px,3vw,32px)}
+.hero h1{font-size:clamp(32px,4.6vw,48px);margin:clamp(8px,2.4vw,24px) 0 10px;max-width:22ch}
+.hero p.lead{font-size:18px;line-height:1.55;max-width:60ch;margin:0 0 20px;color:#dbeef8}
+.tabs{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.12);margin-bottom:14px}
+.tabs button{all:unset;cursor:pointer;min-height:40px;padding:0 18px;border-radius:999px;font:600 15px/40px var(--body);color:#fff;transition:background .2s var(--ease)}
+.tabs button[aria-selected=true]{background:#fff;color:#0d4478}
+.tabs button:focus-visible{box-shadow:0 0 0 3px rgba(149,212,231,.8)}
+.panel{background:var(--surface);color:var(--ink);border-radius:16px;box-shadow:var(--sh-lg);padding:clamp(16px,3vw,24px);display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel[hidden]{display:none}
+.field{display:grid;gap:6px}
+.field label{font:600 14px/20px var(--body);color:var(--ink)}
+.field .help{font-size:13px;color:var(--ink3);line-height:1.4}
+select,input[type=search]{width:100%;min-height:48px;font:400 16px/1.3 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:8px;padding:0 14px}
+select{appearance:none;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%230a5b94' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+select:disabled{background-color:var(--subtle);color:var(--ink3);cursor:not-allowed}
+select:focus-visible,input:focus-visible{border-color:#048acb}
+.panel.one{grid-template-columns:1fr}
+@media(max-width:640px){.panel{grid-template-columns:1fr}.top small{display:none}.brand img{height:56px}}
+</style>
+<div class="bar"><div class="wrap top">
+  <a class="brand" href="#" aria-label="TAG Risk Management, inicio"><img src="assets/tag-logo.png" alt="TAG Risk Management · Asegurando lo que más quieres" width="207" height="80"></a>
+  <small id="fecha">Red hospitalaria</small>
+</div></div>
+<header class="hero">
+  <div class="wrap">
+    <h1>¿En qué hospitales te puedes atender?</h1>
+    <p class="lead">Elige tu aseguradora y tu plan de gastos médicos. Te mostramos los hospitales de tu red, con dirección y teléfono.</p>
+    <div class="tabs" role="tablist" aria-label="Tipo de búsqueda">
+      <button role="tab" id="tab-plan" aria-selected="true" aria-controls="panel-plan">Por plan</button>
+      <button role="tab" id="tab-hosp" aria-selected="false" aria-controls="panel-hosp">Por hospital</button>
+    </div>
+    <form class="panel" id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
+      <div class="field"><label for="sel-aseg">Aseguradora</label><select id="sel-aseg"><option value="">Cargando…</option></select></div>
+      <div class="field"><label for="sel-plan">Plan</label><select id="sel-plan" disabled><option value="">Primero elige tu aseguradora</option></select></div>
+    </form>
+    <form class="panel one" id="panel-hosp" role="tabpanel" aria-labelledby="tab-hosp" hidden>
+      <div class="field"><label for="q-hosp">Nombre del hospital</label><input type="search" id="q-hosp" placeholder="Ej. Zambrano, Doctors, Muguerza Sur" autocomplete="off"><span class="help">Te decimos qué aseguradoras y planes lo incluyen en su red.</span></div>
+    </form>
+  </div>
+</header>
+
+<style>
+.res{padding:clamp(24px,4vw,48px) 0 64px}
+.empty{border:1px dashed var(--line2);border-radius:12px;padding:28px;text-align:center;color:var(--ink2);background:var(--subtle)}
+.empty h2{font-size:24px;color:var(--brand-ink);margin-bottom:6px}
+.picks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.pick{all:unset;cursor:pointer;min-height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;font:600 15px var(--body);color:var(--brand-ink);transition:background .2s var(--ease),border-color .2s var(--ease)}
+.pick:hover{background:var(--wash);border-color:#65bbde}
+.pick small{font-weight:400;color:var(--ink3)}
+.sum{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:20px}
+.sum .k{font:600 13px/1.3 var(--body);color:var(--ink3);margin:0 0 4px}
+.sum h2{font-size:clamp(26px,3.4vw,34px);color:var(--brand-ink)}
+.count{font:600 18px var(--body);color:var(--ink)}
+.count b{font:600 34px/1 var(--display);color:var(--brand);margin-right:6px}
+.alert{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:14px 16px;margin:0 0 20px;font-size:15px;line-height:1.5;background:var(--wash);color:var(--ink)}
+.alert svg{flex:none;margin-top:2px;color:var(--brand)}
+.alert.ok{background:var(--ok-bg)}.alert.ok svg{color:var(--ok)}
+.alert ul{margin:4px 0 0;padding-left:18px}
+.filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;align-items:end;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--subtle);margin-bottom:12px}
+.filters label{font:600 14px/20px var(--body);display:block;margin-bottom:6px}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-size:15px;color:var(--ink);margin:4px 0 24px}
+.sw input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--line2);position:relative;cursor:pointer;flex:none;transition:background .2s var(--ease);margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:var(--sh-sm);transition:transform .2s var(--ease)}
+.sw input:checked{background:var(--act)}.sw input:checked::after{transform:translateX(18px)}
+.sw input:focus-visible{box-shadow:var(--ring)}
+.sw span small{display:block;color:var(--ink3);font-size:13px}
+@media(max-width:760px){.filters{grid-template-columns:1fr 1fr}.filters .f-q{grid-column:1/-1}}
+@media(max-width:420px){.filters{grid-template-columns:1fr}}
+</style>
+<main class="res" id="main" aria-live="polite">
+  <div class="wrap" id="out"><div class="empty"><h2>Cargando la red de hospitales…</h2></div></div>
+</main>
+
+<style>
+.grp{margin:0 0 28px}
+.grp-h{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.grp-h h3{font-size:22px;color:var(--brand-ink)}
+.grp-h .n{font-size:14px;color:var(--ink3)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:600 13px/1 var(--body);background:var(--wash);color:var(--brand-ink);white-space:nowrap}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;transition:box-shadow .2s var(--ease),border-color .2s var(--ease)}
+.card:hover{box-shadow:var(--sh-md);border-color:var(--line2)}
+.card h4{margin:0;font:700 17px/1.35 var(--body);color:var(--ink)}
+.card .addr{margin:0;font-size:15px;line-height:1.5;color:var(--ink2)}
+.card .loc{font-size:14px;color:var(--ink3)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;line-height:1;padding:6px 8px;border-radius:4px;background:var(--subtle);border:1px solid var(--line);color:var(--ink2)}
+.acts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:auto;padding-top:6px}
+.acts a{display:inline-flex;align-items:center;gap:6px;min-height:36px;font:600 15px var(--body);color:var(--brand);text-decoration:none}
+.acts a:hover{text-decoration:underline}
+.more{all:unset;cursor:pointer;display:block;margin:8px auto 0;min-height:48px;padding:0 24px;border-radius:8px;background:var(--act);color:#fff;font:600 16px/48px var(--body);transition:background .2s var(--ease)}
+.more:hover{background:var(--act-h)}.more:active{background:var(--act-a)}.more:focus-visible{box-shadow:var(--ring)}
+details.up{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-top:8px;background:var(--subtle)}
+details.up summary{cursor:pointer;min-height:52px;display:flex;align-items:center;gap:10px;font:600 16px var(--body);color:var(--brand-ink)}
+details.up[open]{padding-bottom:16px}
+details.up p{margin:0 0 14px;font-size:15px;color:var(--ink2)}
+.cov{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cov button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;min-height:40px;align-items:center;padding:6px 10px;border-radius:8px;background:var(--subtle);font-size:14.5px;line-height:1.35}
+.cov button:hover{background:var(--wash)}
+.cov b{font-weight:600;color:var(--brand-ink)}
+.cov span{color:var(--ink2);text-align:right}
+.note{font-size:13px;color:var(--ink3);margin:24px 0 0;line-height:1.5}
+footer{border-top:1px solid var(--line);background:var(--subtle);padding:24px 0;font-size:14px;color:var(--ink2)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+<footer><div class="wrap"><span>TAG Risk Management · <em>Asegurando lo que más quieres</em></span><span id="pie">La red puede cambiar: confirma con tu asesor antes de atenderte.</span></div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const clave=s=>norm(s).replace(/[^a-z0-9 ]/g,' ').replace(/\bcentro medico\b/g,' ').replace(/\b(hospital|christus|suc|sucursal|clinica|auna|de|del|y|la|el|los|operadora)\b/g,' ').split(/\s+/).filter((w,i,a)=>w&&a.indexOf(w)===i).join(' ');
+const I={
+  phone:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  check:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>',
+  shield:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'
+};
+const PASO=60;
+let D=null,prodById={},asegByProd={},st={tab:'plan',aseg:'',plan:'',q:'',edo:'',mun:'',inf:true,lim:PASO,qh:''};
+const out=$('#out'),sa=$('#sel-aseg'),sp=$('#sel-plan');
+
+const guardar=()=>{try{localStorage.setItem('tag-hosp',JSON.stringify({aseg:st.aseg,plan:st.plan,inf:st.inf}))}catch(e){}};
+const leer=()=>{try{return JSON.parse(localStorage.getItem('tag-hosp')||'{}')}catch(e){return{}}};
+
+function telHref(t){const d=t.replace(/\D/g,'');return d.length===10?'tel:+52'+d:'tel:'+d}
+function mapa(h){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([h.n,h.d,h.c,h.e].filter(Boolean).join(', '))}
+function ajuste(p,i,k){
+  const t=p.penal&&p.penal[i+'-'+k];
+  return t?`<span class="badge ${/^[−-]/.test(t)?'ok':'warn'}">Si te atiendes aquí: ${esc(t)}</span>`:'';
+}
+function tarjeta(h,p,nivelBadge){
+  const chips=[];
+  if(nivelBadge&&p.tipo==='niveles')chips.push(`<span class="badge">${I.shield}${esc(p.niveles[h.l])}</span>`);
+  if(h.nota)chips.push(`<span class="badge warn">${esc(h.nota)}</span>`);
+  for(const [k,v] of Object.entries(h.x||{}))chips.push(`<span class="chip">${esc(k)}: ${esc(v)}</span>`);
+  const loc=h.d&&h.c&&norm(h.d).includes(norm(h.c))?'':[h.c,h.e].filter(Boolean).join(', ');
+  return `<article class="card"><h4>${esc(h.n)}</h4>
+  ${h.d?`<p class="addr">${esc(h.d)}</p>`:''}${loc?`<span class="loc">${esc(loc)}</span>`:''}
+  ${chips.length?`<div class="chips">${chips.join('')}</div>`:''}
+  <div class="acts">${h.t?`<a href="${telHref(h.t)}">${I.phone}${esc(h.t)}</a>`:''}<a href="${mapa(h)}" target="_blank" rel="noopener">${I.pin}Cómo llegar</a></div></article>`;
+}
+const ops=p=>p.opciones||p.niveles.map((_,i)=>i);
+const etq=(p,i)=>(p.nombres_opcion&&p.nombres_opcion[i])||p.niveles[i];
+function opcionesAseg(){
+  sa.innerHTML='<option value="">Elige tu aseguradora</option>'+D.aseguradoras.map(a=>`<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
+}
+function opcionesPlan(){
+  const a=D.aseguradoras.find(x=>x.id===st.aseg);
+  if(!a){sp.innerHTML='<option value="">Primero elige tu aseguradora</option>';sp.disabled=true;return}
+  sp.disabled=false;
+  const niv=a.productos.filter(p=>p.tipo==='niveles'),otros=a.productos.filter(p=>p.tipo!=='niveles');
+  const porNombre=[];for(const p of niv){let g=porNombre.find(x=>x.n===p.nombre);if(!g)porNombre.push(g={n:p.nombre,ps:[]});g.ps.push(p)}
+  sp.innerHTML='<option value="">Elige tu plan</option>'+porNombre.map(g=>`<optgroup label="${esc(g.n)}">${g.ps.map(p=>ops(p).map(i=>`<option value="${esc(p.id)}|${i}">${esc(etq(p,i))}</option>`).join('')).join('')}</optgroup>`).join('')
+   +(otros.length?`<optgroup label="Planes">${otros.map(p=>`<option value="${esc(p.id)}|0">${esc(p.nombre)}</option>`).join('')}</optgroup>`:'');
+  sp.value=st.plan;
+}
+function inicio(){
+  out.innerHTML=`<div class="empty"><h2>Empieza por tu aseguradora</h2><p>Elígela arriba o aquí abajo. Después eliges tu plan y listo.</p>
+  <div class="picks">${D.aseguradoras.map(a=>{const n=new Set(a.productos.flatMap(p=>p.hospitales.map(h=>clave(h.n)))).size;return `<button class="pick" data-aseg="${esc(a.id)}">${esc(a.nombre)}${n?` <small>${n} hospitales</small>`:''}</button>`}).join('')}</div></div>`;
+}
+function verPlan(){
+  if(!st.plan){if(st.aseg){out.innerHTML=`<div class="empty"><h2>Ahora elige tu plan</h2><p>Lo encuentras en tu póliza o en tu credencial de asegurado.</p></div>`}else inicio();return}
+  const [pid,ix]=st.plan.split('|'),i=+ix,p=prodById[pid],a=asegByProd[pid];
+  if(!p||(p.tipo==='niveles'&&!ops(p).includes(i))){st.plan='';inicio();return}
+  const nombrePlan=p.tipo==='niveles'?etq(p,i):p.nombre;
+  const notas=(p.notas||[]);
+  const fuente=p.fuente?`<p class="note" style="margin:-8px 0 20px">Fuente: ${esc(p.fuente)}.</p>`:'';
+  let head=`<div class="sum"><div><p class="k">${esc(a.nombre)} · ${esc(p.nombre)}</p><h2>${esc(nombrePlan)}</h2></div>`;
+  if(p.tipo==='abierta'){out.innerHTML=head+`</div><div class="alert ok">${I.check}<div><b>${esc(p.resumen||'Tu plan cubre todos los hospitales.')}</b>${notas.length?`<ul>${notas.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:''}</div></div>`+fuente;return}
+  if(p.tipo==='sin_datos'){out.innerHTML=head+`</div><div class="alert">${I.info}<div><b>Todavía no tenemos cargados los hospitales de este plan.</b><br>Tu asesor TAG te confirma la red con la aseguradora.</div></div>`;return}
+  const todos=p.hospitales;
+  const enRed=p.tipo==='niveles'?todos.filter(h=>(st.inf||p.libre)?h.l>=i:h.l===i):todos;
+  const arriba=p.tipo==='niveles'?todos.filter(h=>h.l<i):[];
+  const edos=[...new Set(enRed.map(h=>h.e).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
+  if(st.edo&&!edos.includes(st.edo))st.edo='';
+  const muns=[...new Set(enRed.filter(h=>!st.edo||h.e===st.edo).map(h=>h.c).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
+  if(st.mun&&!muns.includes(st.mun))st.mun='';
+  const q=norm(st.q).trim();
+  const pasa=h=>(!st.edo||h.e===st.edo)&&(!st.mun||h.c===st.mun)&&(!q||norm(h.n+' '+h.d+' '+h.c).includes(q));
+  const vis=enRed.filter(pasa);
+  head+=`<p class="count"><b>${vis.length}</b>${vis.length===1?'hospital':'hospitales'} ${vis.length===enRed.length?'en tu red':`de ${enRed.length} en tu red`}</p></div>`;
+  if(p.desc&&p.desc[i])head+=`<div class="alert ok">${I.check}<div><b>Qué incluye tu nivel</b><br>${esc(p.desc[i])}</div></div>`;
+  if(notas.length)head+=`<div class="alert">${I.info}<div><b>Toma en cuenta</b><ul>${notas.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div></div>`+fuente;
+  head+=`<div class="filters" role="search">
+    <div class="f-q"><label for="f-q">Buscar en tu red</label><input type="search" id="f-q" placeholder="Nombre, colonia o calle" value="${esc(st.q)}"></div>
+    <div><label for="f-e">Estado</label><select id="f-e"${edos.length<2?' disabled':''}><option value="">Todos</option>${edos.map(e=>`<option${e===st.edo?' selected':''}>${esc(e)}</option>`).join('')}</select></div>
+    <div><label for="f-m">Ciudad o municipio</label><select id="f-m"${muns.length<2?' disabled':''}><option value="">Todos</option>${muns.map(m=>`<option${m===st.mun?' selected':''}>${esc(m)}</option>`).join('')}</select></div></div>`;
+  if(p.tipo==='niveles'&&!p.libre&&i<p.niveles.length-1)head+=`<label class="sw"><input type="checkbox" id="f-inf"${st.inf?' checked':''}><span>Incluir hospitales de niveles inferiores<small>Los planes de nivel más alto también tienen acceso a los hospitales de niveles más bajos.</small></span></label>`;
+  else head+='<div style="height:20px"></div>';
+  let body='',cuenta=0;
+  if(!vis.length)body=`<div class="empty"><h2>No encontramos hospitales con esos filtros</h2><p>Prueba con otro nombre o quita el filtro de estado o ciudad.</p></div>`;
+  const grupos=p.tipo==='niveles'?p.niveles.map((n,k)=>({k,n,hs:vis.filter(h=>h.l===k)})).filter(g=>g.hs.length):[{k:-1,n:'',hs:vis}];
+  for(const g of grupos){
+    if(cuenta>=st.lim)break;
+    const hs=g.hs.slice(0,st.lim-cuenta);cuenta+=hs.length;
+    const tag=g.k===-1?'':p.libre?(p.grupo?`<span class="badge">${esc(p.grupo.replace('{n}',g.n.toLowerCase()))}</span>`:''):(g.k===i?'<span class="badge ok">Nivel de tu plan</span>':'<span class="badge">Nivel inferior</span>'+ajuste(p,i,g.k));
+    body+=`<section class="grp">${g.k===-1?'':`<div class="grp-h"><h3>${esc(g.n)}</h3>${tag}<span class="n">${g.hs.length} ${g.hs.length===1?'hospital':'hospitales'}</span></div>`}
+      <div class="grid">${hs.map(h=>tarjeta(h,p,false)).join('')}</div></section>`;
+  }
+  if(vis.length>cuenta)body+=`<button class="more" id="mas">Mostrar ${Math.min(PASO,vis.length-cuenta)} hospitales más</button>`;
+  const arrF=arriba.filter(pasa);
+  if(arrF.length){
+    const sub=p.niveles.map((n,k)=>({k,n,hs:arrF.filter(h=>h.l===k)})).filter(g=>g.hs.length);
+    body+=`<details class="up"><summary>${p.libre?'Hospitales fuera de tu acceso':'Hospitales de nivel superior a tu plan'} (${arrF.length})</summary>
+    <p>${p.libre?'No están en tu acceso hospitalario. Puedes atenderte ahí pagando más coaseguro, como se indica abajo. Antes de atenderte, confírmalo con tu asesor TAG.':p.penal?'No están en el nivel de tu plan. Puedes atenderte ahí pagando más coaseguro, como se indica en cada nivel. Antes de atenderte, confírmalo con tu asesor TAG.':'No están en el nivel de tu plan. Algunas aseguradoras permiten usarlos pagando más coaseguro. Antes de atenderte, confírmalo con tu asesor TAG.'}</p>
+    ${sub.map(g=>`<div class="grp-h"><h3>${esc(g.n)}</h3>${ajuste(p,i,g.k)}<span class="n">${g.hs.length} ${g.hs.length===1?'hospital':'hospitales'}</span></div><div class="grid" style="margin-bottom:20px">${g.hs.map(h=>tarjeta(h,p,false)).join('')}</div>`).join('')}</details>`;
+  }
+  body+=`<p class="note">Información de la red al ${esc(D.actualizado)}. La red puede cambiar: confirma con tu asesor TAG o con la aseguradora antes de atenderte.</p>`;
+  const foco=document.activeElement&&document.activeElement.id,sel=foco==='f-q'?document.activeElement.selectionStart:null;
+  out.innerHTML=head+body;
+  if(foco&&$('#'+foco)){const el=$('#'+foco);el.focus();if(sel!=null)el.setSelectionRange(sel,sel)}
+}
+function verHosp(){
+  const q=norm(st.qh).trim();
+  if(q.length<3){out.innerHTML=`<div class="empty"><h2>Escribe el nombre del hospital</h2><p>Con 3 letras o más te mostramos qué planes lo incluyen.</p></div>`;return}
+  const mapa2=new Map();
+  for(const a of D.aseguradoras)for(const p of a.productos)for(const h of p.hospitales){
+    if(!norm(h.n).includes(q))continue;
+    const k=clave(h.n)+'|'+(h.e||'');
+    if(!mapa2.has(k))mapa2.set(k,{h,cov:new Map()});
+    const g=mapa2.get(k),ck=p.id;
+    const prev=g.cov.get(ck);
+    if(p.tipo==='niveles'&&!ops(p).some(o=>o<=h.l))continue;
+    if(!prev||(p.tipo==='niveles'&&h.l>prev.l))g.cov.set(ck,{a,p,l:h.l});
+    if(!g.h.d&&h.d)g.h=h;
+  }
+  const lista=[...mapa2.values()].sort((x,y)=>y.cov.size-x.cov.size||x.h.n.localeCompare(y.h.n,'es')).slice(0,40);
+  if(!lista.length){out.innerHTML=`<div class="empty"><h2>No encontramos “${esc(st.qh)}”</h2><p>Revisa cómo se escribe o prueba solo con una palabra, por ejemplo “Muguerza”.</p></div>`;return}
+  out.innerHTML=`<div class="sum"><div><p class="k">Búsqueda por hospital</p><h2>${lista.length} ${lista.length===1?'resultado':'resultados'}</h2></div></div><div class="grid wide">`+lista.map(({h,cov})=>{
+    const lis=[...cov.values()].map(({a,p,l})=>{let det=p.nombre,ir=0;
+      if(p.tipo==='niveles'){const o=ops(p),ok=o.filter(x=>x<=l);ir=Math.max(...ok);det=p.libre?(p.prefijo?etq(p,ir)+' · ':'')+p.niveles[l]:ir===Math.min(...o)?etq(p,ir):`${etq(p,ir)} o superior`}
+      return `<li><button data-ir="${esc(p.id)}|${ir}"><b>${esc(a.nombre)} · ${esc(p.tipo==='niveles'?p.nombre:'')}</b><span>${esc(det)}</span></button></li>`}).join('');
+    const loc=h.d&&h.c&&norm(h.d).includes(norm(h.c))?'':[h.c,h.e].filter(Boolean).join(', ');
+    return `<article class="card"><h4>${esc(h.n)}</h4>${h.d?`<p class="addr">${esc(h.d)}</p>`:''}${loc?`<span class="loc">${esc(loc)}</span>`:''}<ul class="cov">${lis}</ul>
+    <div class="acts">${h.t?`<a href="${telHref(h.t)}">${I.phone}${esc(h.t)}</a>`:''}<a href="${mapa(h)}" target="_blank" rel="noopener">${I.pin}Cómo llegar</a></div></article>`}).join('')+'</div><p class="note">Toca un plan para ver toda su red.</p>';
+  out.querySelectorAll('.cov b').forEach(b=>{b.textContent=b.textContent.replace(/ · $/,'')});
+}
+function hash(){
+  let h='';
+  if(st.tab==='hosp')h='buscar-hospital';
+  else if(st.plan){const [pid,ix]=st.plan.split('|');h=pid+'-n'+ix}
+  try{if(location.hash.slice(1)!==h)history.replaceState(null,'',h?'#'+h:location.pathname+location.search)}catch(e){}
+}
+function desdeHash(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h==='buscar-hospital'){st.tab='hosp';return true}
+  const m=h.match(/^(.+)-n(\d+)$/);
+  if(m&&prodById[m[1]]){st.tab='plan';st.plan=m[1]+'|'+m[2];st.aseg=asegByProd[m[1]].id;return true}
+  return false;
+}
+function render(){
+  $('#tab-plan').setAttribute('aria-selected',st.tab==='plan');$('#tab-hosp').setAttribute('aria-selected',st.tab==='hosp');
+  $('#panel-plan').hidden=st.tab!=='plan';$('#panel-hosp').hidden=st.tab!=='hosp';
+  sa.value=st.aseg;opcionesPlan();
+  st.tab==='plan'?verPlan():verHosp();
+  hash();guardar();
+}
+function elegirPlan(v){st.plan=v;st.q='';st.edo='';st.mun='';st.lim=PASO;render()}
+
+$('#tab-plan').addEventListener('click',()=>{st.tab='plan';render()});
+$('#tab-hosp').addEventListener('click',()=>{st.tab='hosp';render();$('#q-hosp').focus()});
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){st.tab=st.tab==='plan'?'hosp':'plan';render();$('#tab-'+(st.tab==='plan'?'plan':'hosp')).focus()}});
+document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));
+sa.addEventListener('change',()=>{st.aseg=sa.value;const a=D.aseguradoras.find(x=>x.id===st.aseg);
+  const unico=a&&a.productos.length===1&&a.productos[0].tipo!=='niveles';elegirPlan(unico?a.productos[0].id+'|0':'');if(!unico&&a)sp.focus()});
+sp.addEventListener('change',()=>elegirPlan(sp.value));
+$('#q-hosp').addEventListener('input',e=>{st.qh=e.target.value;verHosp()});
+out.addEventListener('input',e=>{if(e.target.id==='f-q'){st.q=e.target.value;st.lim=PASO;verPlan()}});
+out.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='f-e'){st.edo=t.value;st.mun='';st.lim=PASO;verPlan()}
+  else if(t.id==='f-m'){st.mun=t.value;st.lim=PASO;verPlan()}
+  else if(t.id==='f-inf'){st.inf=t.checked;st.lim=PASO;verPlan();guardar()}});
+out.addEventListener('click',e=>{
+  const pk=e.target.closest('[data-aseg]');if(pk){st.aseg=pk.dataset.aseg;elegirPlan('');sp.focus();return}
+  if(e.target.closest('#mas')){st.lim+=PASO;verPlan();return}
+  const ir=e.target.closest('[data-ir]');if(ir){const pid=ir.dataset.ir.split('|')[0];st.tab='plan';st.aseg=asegByProd[pid].id;elegirPlan(ir.dataset.ir);window.scrollTo({top:0,behavior:'smooth'})}
+});
+addEventListener('hashchange',()=>{if(D&&desdeHash())render()});
+
+fetch('data/hospitales.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
+  D=j;
+  for(const a of D.aseguradoras)for(const p of a.productos){prodById[p.id]=p;asegByProd[p.id]=a}
+  $('#fecha').textContent='Red hospitalaria al '+D.actualizado;
+  opcionesAseg();
+  if(!desdeHash()){const g=leer();if(g.plan&&prodById[g.plan.split('|')[0]]){st.plan=g.plan;st.aseg=asegByProd[g.plan.split('|')[0]].id}else if(g.aseg)st.aseg=g.aseg;if(typeof g.inf==='boolean')st.inf=g.inf}
+  render();
+}).catch(()=>{out.innerHTML=`<div class="empty"><h2>No pudimos cargar la red de hospitales</h2><p>Revisa tu conexión y recarga la página.</p></div>`;sa.innerHTML='<option value="">Sin datos</option>'});
+}
+</script>
+</body>
+</html>
